@@ -119,6 +119,7 @@
     if (error) say('login-msg', 'The email or password is not correct, or the email is not confirmed yet.');
   });
   for (const p of ['google', 'apple']) {
+    if (!(cfg.social || []).includes(p)) { $(p).hidden = true; continue; }
     $(p).addEventListener('click', () => sb.auth.signInWithOAuth({ provider: p, options: { redirectTo: location.href.split('#')[0] } }));
   }
   $('logout-btn').addEventListener('click', () => sb.auth.signOut());
