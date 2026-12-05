@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delete your Lingua account</title>
+<meta name="robots" content="index,follow">
+<style>
+  :root { --rose:#B03F69; --ink:#28252B; --muted:#6c6670; --bg:#FFF9F6; --card:#fff; --line:#EBD9DF; --err:#a3262a; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#f2edf0; --muted:#b8afb6; --bg:#1b171c; --card:#251f27; --line:#43394a; --rose:#e08aa8; --err:#ff8a8d; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 28px; margin: 0 0 8px; letter-spacing: -.3px; }
+  h2 { font-size: 19px; margin: 28px 0 8px; }
+  p, li { color: var(--ink); }
+  .muted { color: var(--muted); font-size: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px; margin: 16px 0; }
+  label { display:block; font-size: 14px; color: var(--muted); margin: 12px 0 4px; }
+  input[type=email], input[type=password], input[type=text] { width:100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 16px; }
+  button { font: inherit; font-weight: 600; border: 0; border-radius: 14px; padding: 13px 18px; cursor: pointer; background: var(--rose); color: #fff; width: 100%; margin-top: 14px; }
+  button.secondary { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  button.danger { background: var(--err); color: #fff; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .msg { padding: 12px 14px; border-radius: 12px; margin: 12px 0; font-size: 15px; }
+  .msg.err { background: color-mix(in srgb, var(--err) 14%, transparent); color: var(--err); }
+  .msg.ok { background: color-mix(in srgb, var(--rose) 14%, transparent); }
+  [hidden] { display: none !important; }
+  ul { padding-left: 20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Delete your <span class="app-name">Lingua</span> account</h1>
+  <p class="muted">For <span class="app-name">Lingua</span> by <span id="developer">the developer</span>. You can delete your account here without opening or reinstalling the app. You can also do it inside the app: <strong>Profile &rarr; Account &rarr; Delete account</strong>.</p>
+
+  <div class="card" id="what">
+    <h2 style="margin-top:0">What is deleted</h2>
+    <ul>
+      <li>Your login (email, or the link to Google/Apple sign-in)</li>
+      <li>Your profile, display name and chosen companion</li>
+      <li>Lessons, XP, streaks, vocabulary, review schedule and achievements</li>
+      <li>Your weekly league entries and saved settings</li>
+    </ul>
+    <p class="muted"><strong>What may remain briefly:</strong> encrypted backups can hold a copy until they expire, expected within 30 days. A deletion record without your email is kept up to 30 days. Voice recordings, conversation text and advertising profiles are not stored on our servers. Deletion is permanent and cannot be undone.</p>
+  </div>
+
+  <div id="signed-out" class="card" hidden>
+    <h2 style="margin-top:0">Step 1: log in to confirm it is you</h2>
+    <form id="login">
+      <label for="email">Email address</label>
+      <input id="email" type="email" autocomplete="email" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <button type="submit" id="login-btn">Log in</button>
+    </form>
+    <button class="secondary" id="google" type="button">Continue with Google</button>
+    <button class="secondary" id="apple" type="button">Continue with Apple</button>
+    <div id="login-msg" class="msg err" hidden></div>
+    <p class="muted">Forgot your password? Open the app and choose &ldquo;Forgot password?&rdquo; on the log-in screen, then come back.</p>
+  </div>
+
+  <div id="signed-in" class="card" hidden>
+    <h2 style="margin-top:0">Step 2: confirm deletion</h2>
+    <p>Signed in as <strong id="who"></strong>.</p>
+    <label for="confirm">Type DELETE to confirm</label>
+    <input id="confirm" type="text" autocomplete="off" autocapitalize="characters">
+    <button class="danger" id="delete-btn" type="button" disabled>Permanently delete my account</button>
+    <button class="secondary" id="logout-btn" type="button">Cancel and log out</button>
+    <div id="delete-msg" class="msg" hidden></div>
+  </div>
+
+  <div id="done" class="card" hidden>
+    <h2 style="margin-top:0">Your account has been deleted</h2>
+    <p>The server confirmed the deletion. You can close this page.</p>
+  </div>
+
+  <h2>Need help?</h2>
+  <p class="muted">If you cannot log in, contact <a id="support" href="#">support</a> from the email address on the account and we will help you delete it.</p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<!-- config.js defines window.LINGUA_CONFIG = { supabaseUrl, supabaseKey, developer, supportEmail }.
+     These values are public by design; never put a service-role key here. -->
+<script src="../config.js"></script>
+<script>
+(function () {
+  const cfg = window.LINGUA_CONFIG || {};
+  const $ = (id) => document.getElementById(id);
+  const show = (id, on) => { $(id).hidden = !on; };
+  const say = (id, text, kind) => { const e = $(id); e.textContent = text; e.className = 'msg ' + (kind || 'err'); e.hidden = !text; };
+  if (cfg.developer) $('developer').textContent = cfg.developer;
+  if (cfg.supportEmail) $('support').href = 'mailto:' + cfg.supportEmail;
+
+  if (!cfg.supabaseUrl || !cfg.supabaseKey || cfg.supabaseUrl.includes('YOUR-PROJECT') || cfg.supabaseKey.startsWith('YOUR_')) {
+    show('signed-out', true);
+    say('login-msg', 'This page is not connected to the service yet.');
+    document.querySelectorAll('#signed-out button, #signed-out input').forEach((e) => (e.disabled = true));
+    return;
+  }
+
+  const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, {
+    auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' },
+  });
+
+  function render(session) {
+    show('signed-out', !session);
+    show('signed-in', !!session);
+    if (session) $('who').textContent = session.user.email || 'your account';
+  }
+  sb.auth.getSession().then(({ data }) => render(data.session));
+  sb.auth.onAuthStateChange((_e, session) => render(session));
+
+  $('login').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const btn = $('login-btn'); btn.disabled = true; say('login-msg', '');
+    const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim().toLowerCase(), password: $('password').value });
+    btn.disabled = false;
+    if (error) say('login-msg', 'The email or password is not correct, or the email is not confirmed yet.');
+  });
+  for (const p of ['google', 'apple']) {
+    $(p).addEventListener('click', () => sb.auth.signInWithOAuth({ provider: p, options: { redirectTo: location.href.split('#')[0] } }));
+  }
+  $('logout-btn').addEventListener('click', () => sb.auth.signOut());
+  $('confirm').addEventListener('input', () => { $('delete-btn').disabled = $('confirm').value.trim().toUpperCase() !== 'DELETE'; });
+
+  $('delete-btn').addEventListener('click', async () => {
+    const btn = $('delete-btn'); btn.disabled = true; say('delete-msg', 'Deleting your account…', 'ok');
+    const { data } = await sb.auth.getSession();
+    if (!data.session) { say('delete-msg', 'Please log in again.'); return; }
+    try {
+      const res = await fetch(cfg.supabaseUrl + '/functions/v1/delete-account', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + data.session.access_token, apikey: cfg.supabaseKey },
+        body: JSON.stringify({ confirm: 'DELETE' }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok && body.status === 'deleted') {
+        await sb.auth.signOut().catch(() => {});
+        show('signed-in', false); show('signed-out', false); show('done', true);
+      } else if (res.status === 403 && body.error === 'reauth_required') {
+        await sb.auth.signOut().catch(() => {});
+        say('login-msg', 'For your security, log in again, then delete within a few minutes.');
+      } else if (res.status === 401) {
+        say('delete-msg', 'Your session has ended. Please log in again.');
+      } else {
+        say('delete-msg', 'We could not finish deleting your account. Nothing was reported as done. Please try again.');
+      }
+    } catch (e) {
+      say('delete-msg', 'Could not reach the server. Please check your connection and try again.');
+    }
+    btn.disabled = $('confirm').value.trim().toUpperCase() !== 'DELETE';
+  });
+})();
+</script>
+</body>
+</html>
